@@ -14,6 +14,7 @@ import { SpaceCanvas } from './components/SpaceCanvas';
 import { TopBar } from './components/TopBar';
 import { BottomDock } from './components/BottomDock';
 import { InspectionDrawer } from './components/InspectionDrawer';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 export default function App() {
   const scrollProgressRef = useRef<number>(0);
@@ -183,15 +184,28 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen text-[#f8fafc]">
-      <SpaceCanvas
-        scrollProgressRef={scrollProgressRef}
-        astronautEnabled={astronautEnabled}
-        warpBoost={warpBoost}
-        registered={Boolean(confirmedPass)}
-        resetSignal={resetSignal}
-        onSelectObject={handleSelect3DObject}
-        onHoverChange={setHovered3D}
-      />
+      <ErrorBoundary
+        fallback={
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-0 h-full w-full"
+            style={{
+              background:
+                'radial-gradient(ellipse 85% 65% at 50% 100%, rgba(67, 83, 255, 0.52) 0%, rgba(11, 16, 38, 1) 70%)',
+            }}
+          />
+        }
+      >
+        <SpaceCanvas
+          scrollProgressRef={scrollProgressRef}
+          astronautEnabled={astronautEnabled}
+          warpBoost={warpBoost}
+          registered={Boolean(confirmedPass)}
+          resetSignal={resetSignal}
+          onSelectObject={handleSelect3DObject}
+          onHoverChange={setHovered3D}
+        />
+      </ErrorBoundary>
 
       {astronautEnabled && (
         <div

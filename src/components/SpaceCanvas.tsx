@@ -113,12 +113,17 @@ export function SpaceCanvas({
     container.appendChild(renderer.domElement);
 
     // Studio Environment Reflections for PBR metallic rings & astronaut visor
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTex = pmremGenerator.fromScene(roomEnv, 0.04).texture;
-    scene.environment = envTex;
-    roomEnv.dispose();
-    pmremGenerator.dispose();
+    let envTex: THREE.Texture | null = null;
+    try {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      envTex = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+      scene.environment = envTex;
+      roomEnv.dispose();
+      pmremGenerator.dispose();
+    } catch {
+      envTex = null;
+    }
 
     // Studio Lighting Rig: crisp white top key + royal-blue/indigo horizon underlight
     const hemiLight = new THREE.HemisphereLight(0xc7d2fe, 0x2e45d4, 1.35);
@@ -145,14 +150,17 @@ export function SpaceCanvas({
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
     if (!isSoftwareGl) {
-      composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.4, 0.88);
-      composer.addPass(bloomPass);
-    }
-
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
+      try {
+        composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.18, 0.4, 0.88);
+        composer.addPass(bloomPass);
+        renderer.compile(scene, camera);
+      } catch {
+        composer?.dispose();
+        composer = null;
+        bloomPass = null;
+      }
     }
 
     // Camera Flight Path Curves across the 5 sectors
@@ -177,6 +185,7 @@ export function SpaceCanvas({
 
     const handlePointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -234,6 +243,7 @@ export function SpaceCanvas({
       if (wasDrag || e.target !== renderer.domElement) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       _ndc.set(
         ((e.clientX - rect.left) / rect.width) * 2 - 1,
         -((e.clientY - rect.top) / rect.height) * 2 + 1,
@@ -411,7 +421,7 @@ export function SpaceCanvas({
 
       universe.dispose();
       astronaut.dispose();
-      envTex.dispose();
+      envTex?.dispose();
       composer?.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

@@ -2,5 +2,7 @@
   "name": "ASTRALIS '26 — 3D Space Techfest",
   "description": "An interactive 3D deep-space universe website for ASTRALIS '26 Techfest featuring scroll-choreographed cosmic sectors, interactive 3D monuments, parallax starfields, and a flying mini-astronaut cursor.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
