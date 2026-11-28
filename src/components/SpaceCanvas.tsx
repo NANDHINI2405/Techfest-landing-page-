@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -41,6 +41,7 @@ export function SpaceCanvas({
   onHoverChange,
 }: SpaceCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [webglFailed, setWebglFailed] = useState(false);
   const propsRef = useRef({
     astronautEnabled,
     warpBoost,
@@ -85,6 +86,17 @@ export function SpaceCanvas({
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
     const scene = new THREE.Scene();
     scene.background = _bgColor.clone();
     scene.fog = new THREE.FogExp2(0x0b1026, 0.009);
@@ -92,10 +104,6 @@ export function SpaceCanvas({
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 260);
     camera.position.set(0, 1.4, 14);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -106,8 +114,10 @@ export function SpaceCanvas({
 
     // Studio Environment Reflections for PBR metallic rings & astronaut visor
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    const envTex = pmremGenerator.fromScene(roomEnv, 0.04).texture;
     scene.environment = envTex;
+    roomEnv.dispose();
     pmremGenerator.dispose();
 
     // Studio Lighting Rig: crisp white top key + royal-blue/indigo horizon underlight
@@ -271,6 +281,10 @@ export function SpaceCanvas({
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
@@ -411,6 +425,14 @@ export function SpaceCanvas({
       ref={mountRef}
       aria-label="Interactive 3D Techfest Space Universe"
       className="fixed inset-0 z-0 h-full w-full overflow-hidden"
+      style={
+        webglFailed
+          ? {
+              background:
+                'radial-gradient(ellipse 85% 65% at 50% 100%, rgba(67, 83, 255, 0.52) 0%, rgba(11, 16, 38, 1) 70%)',
+            }
+          : undefined
+      }
     />
   );
 }
